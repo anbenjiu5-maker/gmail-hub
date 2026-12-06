@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4f4f1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Gmail Hub">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; connect-src 'self' https://gmail.googleapis.com https://accounts.google.com; frame-src 'self' about: https://accounts.google.com; img-src * data: blob:; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; font-src * data:">
+<title>Gmail Hub</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="app.css">
+<script src="https://accounts.google.com/gsi/client" async></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M3 13h5l1.5 3h5L16 13h5M5 5h14l2 8v6H3v-6z"/></symbol>
+  <symbol id="i-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="9"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.2 4.1 1 5.8L12 16.9l-5.3 2.7 1-5.8L3.5 9.7l5.9-.9z"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2.5-6.5zM11.5 13.5L20 4"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+  <symbol id="i-archive" viewBox="0 0 24 24"><path d="M3 4h18v4H3zM5 8v12h14V8M10 12h4"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><path d="M3 6h18v12H3zM3 7l9 6 9-6"/></symbol>
+  <symbol id="i-reply" viewBox="0 0 24 24"><path d="M10 6L4 12l6 6M4 12h10a6 6 0 0 1 6 6"/></symbol>
+  <symbol id="i-forward" viewBox="0 0 24 24"><path d="M14 6l6 6-6 6M20 12H10a6 6 0 0 0-6 6"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16zM14 6l3 3"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></symbol>
+</defs></svg>
+
+<div id="stack">
+  <!-- 一覧画面 -->
+  <section id="home" class="screen">
+    <header class="top">
+      <div>
+        <div id="today" class="eyebrow"></div>
+        <h1 id="folderTitle">受信トレイ</h1>
+      </div>
+      <div class="topbtns">
+        <button id="searchBtn" class="icon-btn" aria-label="検索"><svg><use href="#i-search"/></svg></button>
+        <button id="refreshBtn" class="icon-btn" aria-label="更新"><svg><use href="#i-refresh"/></svg></button>
+      </div>
+    </header>
+    <div id="searchBar" class="searchbar hidden">
+      <svg><use href="#i-search"/></svg><input id="search" type="search" placeholder="メールを検索" aria-label="メールを検索" enterkeyhint="search">
+      <button id="searchCancel" class="link-btn">キャンセル</button>
+    </div>
+    <div id="reconnect" class="banner hidden">
+      <span>ログインの有効期限が切れました</span>
+      <button id="reconnectBtn" class="pill-btn">再接続</button>
+    </div>
+    <div class="stats">
+      <button class="stat" data-stat="unread"><span class="label">未読</span><span class="num accent" id="sUnread">0</span></button>
+      <button class="stat" data-stat="today"><span class="label">今日届いた</span><span class="num" id="sToday">0</span></button>
+    </div>
+    <div id="accList" class="chips" role="tablist" aria-label="アカウント"></div>
+    <div id="errors" class="errors"></div>
+    <div id="list" role="list"></div>
+    <button id="moreBtn" class="more hidden">さらに読み込む</button>
+    <div class="tabspace"></div>
+  </section>
+
+  <!-- 本文画面 -->
+  <section id="detail" class="screen push" aria-hidden="true">
+    <header class="navbar">
+      <button id="backBtn" class="back"><svg><use href="#i-back"/></svg><span id="backLabel">受信トレイ</span></button>
+      <div class="navacts">
+        <button class="icon-btn" data-r="star" aria-label="スター"><svg><use href="#i-star"/></svg></button>
+        <button class="icon-btn" data-r="archive" aria-label="アーカイブ"><svg><use href="#i-archive"/></svg></button>
+        <button class="icon-btn" data-r="trash" aria-label="削除"><svg><use href="#i-trash"/></svg></button>
+      </div>
+    </header>
+    <div id="dBody" class="dbody"></div>
+    <footer class="dfoot">
+      <button class="pill-btn dark" data-r="reply"><svg><use href="#i-reply"/></svg>返信</button>
+      <button class="pill-btn" data-r="forward"><svg><use href="#i-forward"/></svg>転送</button>
+      <button class="icon-btn" data-r="unread" aria-label="未読にする"><svg><use href="#i-mail"/></svg></button>
+    </footer>
+  </section>
+</div>
+
+<nav id="tabs" aria-label="フォルダ">
+  <button class="tab active" data-folder="INBOX"><svg><use href="#i-inbox"/></svg><span>受信</span></button>
+  <button class="tab" data-folder="UNREAD"><svg><use href="#i-dot"/></svg><span>未読</span></button>
+  <button class="tab" data-folder="STARRED"><svg><use href="#i-star"/></svg><span>スター</span></button>
+  <button class="tab" data-folder="SENT"><svg><use href="#i-send"/></svg><span>送信済み</span></button>
+  <button class="tab" id="accTab"><svg><use href="#i-user"/></svg><span>アカウント</span></button>
+</nav>
+<button id="fab" aria-label="新規作成"><svg><use href="#i-pen"/></svg></button>
+
+<!-- シート：作成 -->
+<div id="compose" class="overlay hidden">
+  <div class="sheet tall">
+    <div class="sheethead"><button id="cCancel" class="link-btn">キャンセル</button><h2 id="composeTitle">新規メール</h2><button id="cSend" class="pill-btn dark small">送信</button></div>
+    <label class="field"><span>差出人</span><select id="cFrom"></select></label>
+    <label class="field"><span>宛先</span><input id="cTo" type="email" inputmode="email" autocomplete="email" multiple></label>
+    <label class="field"><span>CC</span><input id="cCc" type="email" inputmode="email" multiple></label>
+    <label class="field"><span>件名</span><input id="cSubject"></label>
+    <textarea id="cBody" aria-label="本文" placeholder="本文"></textarea>
+    <div id="cErr" class="err"></div>
+  </div>
+</div>
+
+<!-- シート：アカウント -->
+<div id="accounts" class="overlay hidden">
+  <div class="sheet">
+    <div class="sheethead"><span></span><h2>アカウント</h2><button id="aClose" class="link-btn">閉じる</button></div>
+    <div id="accManage"></div>
+    <button id="addAccBtn" class="pill-btn dark wide"><svg><use href="#i-plus"/></svg>アカウントを追加</button>
+    <p class="note">Googleのログイン画面が開きます。ログインは1時間ごとに「再接続」が必要です。</p>
+  </div>
+</div>
+
+<!-- はじめて -->
+<div id="welcome" class="overlay center hidden">
+  <div class="card">
+    <div class="logo">GH</div>
+    <h2>Gmail Hub</h2>
+    <p>すべてのGmailを、ひとつの画面で。</p>
+    <button id="welcomeAdd" class="pill-btn dark wide">Googleでアカウントを追加</button>
+  </div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"><span id="toastText"></span><button id="toastUndo" class="link-btn hidden">元に戻す</button></div>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
